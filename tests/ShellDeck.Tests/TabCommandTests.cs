@@ -167,7 +167,7 @@ public sealed class TabCommandInputTests
     public void A_hostile_title_stays_data()
     {
         var tab = new TerminalTab(Ubuntu);
-        tab.ApplyTerminalTitle("\"; rm -rf ~ #\n");
+        tab.MainPane.ApplyTerminalTitle("\"; rm -rf ~ #\n");
 
         Assert.Equal("\"; rm -rf ~ #\n", Build(tab).GetProperty("title").GetString());
     }
