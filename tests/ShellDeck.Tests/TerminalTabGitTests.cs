@@ -111,7 +111,7 @@ public sealed class TerminalTabGitTests
         var changes = new List<string?>();
         tab.PropertyChanged += (_, e) => changes.Add(e.PropertyName);
 
-        tab.ApplyTerminalTitle("Refactor du handler");
+        tab.MainPane.ApplyTerminalTitle("Refactor du handler");
 
         Assert.Equal(("Refactor du handler", true), (TabText.Of(tab)[0], changes.Contains(nameof(TerminalTab.Lines))));
     }
@@ -121,7 +121,7 @@ public sealed class TerminalTabGitTests
     {
         var tab = new TerminalTab(Ubuntu);
 
-        tab.ApplyTerminalTitle("\u25D0 Refactor du handler");
+        tab.MainPane.ApplyTerminalTitle("\u25D0 Refactor du handler");
 
         Assert.Equal(["\u25D0 Refactor du handler", "Ubuntu-26.04 \u00B7 ~", ""], TabText.Of(tab));
     }
