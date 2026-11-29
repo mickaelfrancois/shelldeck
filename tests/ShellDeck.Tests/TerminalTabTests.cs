@@ -13,7 +13,7 @@ public sealed class TerminalTabTests
     {
         var tab = CreateWslTab();
 
-        tab.ApplyTerminalTitle("◐ Refactor du handler");
+        tab.MainPane.ApplyTerminalTitle("◐ Refactor du handler");
 
         Assert.Equal((TerminalStatus.Working, true), (tab.Status, tab.IsClaudeSession));
     }
@@ -24,9 +24,9 @@ public sealed class TerminalTabTests
         var tab = CreateWslTab();
         var attentionRequests = 0;
         tab.AttentionRequested += (_, _) => attentionRequests++;
-        tab.ApplyTerminalTitle("◑ Refactor du handler");
+        tab.MainPane.ApplyTerminalTitle("◑ Refactor du handler");
 
-        tab.ApplyTerminalTitle("✳ Refactor du handler");
+        tab.MainPane.ApplyTerminalTitle("✳ Refactor du handler");
 
         Assert.Equal((TerminalStatus.Attention, 1), (tab.Status, attentionRequests));
     }
@@ -36,9 +36,9 @@ public sealed class TerminalTabTests
     {
         var tab = CreateWslTab();
         tab.IsSelected = true;
-        tab.ApplyTerminalTitle("◑ Refactor du handler");
+        tab.MainPane.ApplyTerminalTitle("◑ Refactor du handler");
 
-        tab.ApplyTerminalTitle("✳ Refactor du handler");
+        tab.MainPane.ApplyTerminalTitle("✳ Refactor du handler");
 
         Assert.Equal(TerminalStatus.Running, tab.Status);
     }
@@ -59,7 +59,7 @@ public sealed class TerminalTabTests
     {
         var tab = CreateWslTab();
 
-        tab.ApplyTerminalTitle(@"C:\WINDOWS\system32\wsl.exe");
+        tab.MainPane.ApplyTerminalTitle(@"C:\WINDOWS\system32\wsl.exe");
 
         Assert.Equal("Ubuntu-26.04", tab.Title);
     }
@@ -68,9 +68,9 @@ public sealed class TerminalTabTests
     public void Leaving_claude_code_removes_the_claude_marker()
     {
         var tab = CreateWslTab();
-        tab.ApplyTerminalTitle("✳ Revue PR");
+        tab.MainPane.ApplyTerminalTitle("✳ Revue PR");
 
-        tab.ApplyTerminalTitle("~/projects/term");
+        tab.MainPane.ApplyTerminalTitle("~/projects/term");
 
         Assert.False(tab.IsClaudeSession);
     }
@@ -80,7 +80,7 @@ public sealed class TerminalTabTests
     {
         var tab = CreateWslTab();
 
-        tab.ApplyTerminalTitle("dev@poste: ~/projects");
+        tab.MainPane.ApplyTerminalTitle("dev@poste: ~/projects");
 
         Assert.Equal((TerminalStatus.Running, false), (tab.Status, tab.IsClaudeSession));
     }
@@ -108,7 +108,7 @@ public sealed class TerminalTabTests
     {
         var tab = CreateWslTab();
 
-        tab.ApplyTerminalTitle("✳ Revue PR");
+        tab.MainPane.ApplyTerminalTitle("✳ Revue PR");
 
         Assert.True(tab.HasActivity);
     }
