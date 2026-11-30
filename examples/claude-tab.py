@@ -27,16 +27,80 @@ def display_model(model):
     return " ".join([" ".join(part.capitalize() for part in name), ".".join(version)]).strip()
 
 
+def project_dir(directory):
+    return os.path.join(os.path.expanduser("~"), ".claude", "projects", re.sub(r"[^A-Za-z0-9-]", "-", directory))
+
+
+def in_pane(pid, pane):
+    """True when the process was started in the pane: ShellDeck gives each pane's shell SHELLDECK_PANE, which Claude Code inherits."""
+    try:
+        with open(os.path.join("/proc", pid, "environ"), "rb") as stream:
+            return ("SHELLDECK_PANE=" + pane).encode() in stream.read().split(b"\0")
+    except OSError:
+        return False
+
+
+def live_session(info):
+    """The transcript of the Claude Code process running for this tab, from ~/.claude/sessions/<pid>.json.
+
+    With a paneId the process is the one started in that pane: exact, whatever its folder. Without it (a pane opened
+    before ShellDeck set the variable), the sessions in the tab's folder or in a worktree under it
+    (<folder>/.claude/worktrees/...) are candidates; the one the tab's status agrees with (busy while it works), then
+    the most recently active, wins.
+    """
+    directory = info.get("directory")
+    pane = info.get("paneId")
+    pane = pane if isinstance(pane, str) and re.fullmatch(r"[0-9a-fA-F]{32}", pane) else None
+    root = os.path.join(os.path.expanduser("~"), ".claude", "sessions")
+    try:
+        names = [name for name in os.listdir(root) if re.fullmatch(r"\d+\.json", name)]
+    except OSError:
+        return None
+    prefix = directory.rstrip("/") + "/.claude/worktrees/"
+    working = info.get("status") == "working"
+    best = {True: None, False: None}  # by "found through the pane" then by the folder
+    for name in names:
+        pid = name[:-5]
+        if not os.path.isdir(os.path.join("/proc", pid)):
+            continue  # the process is gone
+        try:
+            with open(os.path.join(root, name), encoding="utf-8") as stream:
+                session = json.load(stream)
+        except (OSError, ValueError):
+            continue
+        if not isinstance(session, dict):
+            continue
+        cwd = session.get("cwd")
+        session_id = session.get("sessionId")
+        if not isinstance(cwd, str) or not isinstance(session_id, str) or not re.fullmatch(r"[0-9a-fA-F-]{8,64}", session_id):
+            continue
+        by_pane = pane is not None and in_pane(pid, pane)
+        if not by_pane and not (cwd == directory or cwd.startswith(prefix)):
+            continue
+        path = os.path.join(project_dir(cwd), session_id + ".jsonl")
+        if not os.path.isfile(path):
+            continue
+        updated = session.get("updatedAt") if isinstance(session.get("updatedAt"), (int, float)) else 0
+        key = ((session.get("status") == "busy") == working, updated)
+        if best[by_pane] is None or key > best[by_pane][0]:
+            best[by_pane] = (key, path)
+    found = best[True] or best[False]
+    return found[1] if found else None
+
+
 def transcript_for(info):
     directory = info.get("directory")
     if not isinstance(directory, str) or not directory.startswith("/"):
         return None
-    root = os.path.join(os.path.expanduser("~"), ".claude", "projects", re.sub(r"[^A-Za-z0-9-]", "-", directory))
+    root = project_dir(directory)
     session = info.get("claudeSessionId")
     if isinstance(session, str) and re.fullmatch(r"[0-9a-fA-F-]{8,64}", session):
         path = os.path.join(root, session + ".jsonl")
         if os.path.isfile(path):
             return path
+    path = live_session(info)
+    if path:
+        return path
     try:
         files = [os.path.join(root, name) for name in os.listdir(root) if name.endswith(".jsonl")]
     except OSError:

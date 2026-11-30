@@ -24,6 +24,7 @@ public static class TabCommandInput
                 profile = new { id = tab.Profile.Id, name = tab.Profile.Name, kind = tab.Profile.Kind.ToString().ToLowerInvariant(), location = tab.Profile.Location },
                 directory = tab.Profile.Kind is ShellKind.Ssh ? null : tab.MainPane.WorkingDirectory,
                 claudeSessionId = tab.MainPane.ClaudeSessionId,
+                paneId = tab.MainPane.Id,
                 git = git is null ? null : new { repo = git.RepoName, branch = git.Branch, detached = git.IsDetached, dirty = git.IsDirty, ahead = git.Ahead, behind = git.Behind },
             },
             Options);

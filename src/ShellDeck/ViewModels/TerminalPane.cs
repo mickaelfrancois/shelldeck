@@ -27,6 +27,9 @@ public sealed class TerminalPane : ObservableObject, IPaneNode
 
     public ShellProfile Profile { get; }
 
+    /// <summary>Names the pane to the programs started in it: its shell gets it as <c>SHELLDECK_PANE</c>. New at each launch, never saved.</summary>
+    public string Id { get; } = Guid.NewGuid().ToString("N");
+
     /// <summary>The directory the shell last reported (OSC 7 / 9;9), saved so the pane reopens there.</summary>
     public string? WorkingDirectory
     {

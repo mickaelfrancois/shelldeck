@@ -42,9 +42,9 @@ public sealed class ShellSession : IDisposable
     public bool HasRunningCommand => _pty.HasRunningCommand;
 
     /// <summary>Starts the shell. Call from the UI thread: <paramref name="onExited"/> is raised there.</summary>
-    public static ShellSession Start(string commandLine, string? workingDirectory, TerminalSize size, Action<int, TimeSpan> onExited)
+    public static ShellSession Start(string commandLine, string? workingDirectory, TerminalSize size, string paneId, Action<int, TimeSpan> onExited)
     {
-        var session = new ShellSession(PtySession.Start(commandLine, workingDirectory, size));
+        var session = new ShellSession(PtySession.Start(commandLine, workingDirectory, size, paneId));
 
         // The read blocks for the whole life of the shell: a dedicated thread rather than one taken from the pool.
         new Thread(session.PumpOutput) { IsBackground = true, Name = "ShellDeck output pump" }.Start();

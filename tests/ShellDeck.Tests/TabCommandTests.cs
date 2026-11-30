@@ -135,6 +135,16 @@ public sealed class TabCommandInputTests
     }
 
     [Fact]
+    public void The_input_names_the_main_pane_so_its_claude_process_can_be_found()
+    {
+        var tab = new TerminalTab(Ubuntu);
+
+        Assert.Equal(tab.MainPane.Id, Build(tab).GetProperty("paneId").GetString());
+        Assert.Matches("^[0-9a-f]{32}$", tab.MainPane.Id);
+        Assert.NotEqual(tab.MainPane.Id, new TerminalTab(Ubuntu).MainPane.Id);
+    }
+
+    [Fact]
     public void Outside_a_repo_git_is_null_and_before_a_report_so_is_the_directory()
     {
         var input = Build(new TerminalTab(Ubuntu));
