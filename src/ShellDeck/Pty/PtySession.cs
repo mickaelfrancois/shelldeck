@@ -38,10 +38,11 @@ public sealed class PtySession : IDisposable
 
     public Stream Output { get; }
 
-    public static PtySession Start(string commandLine, string? workingDirectory, TerminalSize size) =>
-        Start(commandLine, workingDirectory, size, PseudoConsoleApi.Current);
+    public static PtySession Start(string commandLine, string? workingDirectory, TerminalSize size, string? paneId = null) =>
+        Start(commandLine, workingDirectory, size, PseudoConsoleApi.Current, paneId);
 
-    public static PtySession Start(string commandLine, string? workingDirectory, TerminalSize size, PseudoConsoleApi api)
+    /// <param name="paneId">When given, the shell starts with <see cref="PaneEnvironment.Variable"/> set to it, shared with WSL.</param>
+    public static PtySession Start(string commandLine, string? workingDirectory, TerminalSize size, PseudoConsoleApi api, string? paneId = null)
     {
         SafeFileHandle? consoleInputRead = null, inputWrite = null, outputRead = null, consoleOutputWrite = null;
         var pseudoConsole = IntPtr.Zero;
@@ -62,7 +63,7 @@ public sealed class PtySession : IDisposable
             consoleInputRead.Dispose();
             consoleOutputWrite.Dispose();
 
-            var process = StartAttachedProcess(commandLine, workingDirectory, pseudoConsole);
+            var process = StartAttachedProcess(commandLine, workingDirectory, pseudoConsole, paneId);
 
             return new PtySession(
                 api,
@@ -160,8 +161,9 @@ public sealed class PtySession : IDisposable
         }
     }
 
-    private static ProcessInformation StartAttachedProcess(string commandLine, string? workingDirectory, IntPtr pseudoConsole)
+    private static ProcessInformation StartAttachedProcess(string commandLine, string? workingDirectory, IntPtr pseudoConsole, string? paneId)
     {
+        var environment = paneId is null ? IntPtr.Zero : Marshal.StringToHGlobalUni(PaneEnvironment.Block(Environment.GetEnvironmentVariables(), paneId));
         var attributeListSize = IntPtr.Zero;
         InitializeProcThreadAttributeList(IntPtr.Zero, 1, 0, ref attributeListSize);
         var attributeList = Marshal.AllocHGlobal(attributeListSize);
@@ -192,7 +194,7 @@ public sealed class PtySession : IDisposable
                     IntPtr.Zero,
                     false,
                     ExtendedStartupInfoPresent | CreateUnicodeEnvironment,
-                    IntPtr.Zero,
+                    environment,
                     workingDirectory,
                     ref startupInfo,
                     out var processInfo))
@@ -207,6 +209,7 @@ public sealed class PtySession : IDisposable
         {
             DeleteProcThreadAttributeList(attributeList);
             Marshal.FreeHGlobal(attributeList);
+            Marshal.FreeHGlobal(environment);
         }
     }
 

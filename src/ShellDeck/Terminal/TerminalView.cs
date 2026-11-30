@@ -272,6 +272,7 @@ public sealed class TerminalView : UserControl, IOutputSink
                 profile.LaunchCommandLine,
                 profile.WorkingDirectory(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)),
                 size,
+                pane.Id,
                 (exitCode, lifetime) => OnShellExited(pane, size, exitCode, lifetime));
         }
         catch (Exception exception) when (exception is System.ComponentModel.Win32Exception or COMException or ArgumentException)
